@@ -464,26 +464,29 @@ ViberCall call = infobipRTC.callViber(callViberRequest);
 
 ### Receiving a WebRTC call
 
-There are two ways of receiving a call. Each one requires you to listen for incoming calls.
+There are two ways to receive a WebRTC call, both of which require setting up a listener for incoming calls.
 
 #### Receiving a call via push notification
 
-> Note: In order for push notifications to work, they have to be enabled for your application, as explained in 
-> [the documentation](https://www.infobip.com/docs/voice-and-video/webrtc#declare-a-webrtc-application-getstartedwith-rtc-sdk). 
+> Note: To enable push notifications for your application, you must follow the setup process outlined in
+> [the documentation](https://www.infobip.com/docs/voice-and-video/webrtc#declare-a-webrtc-application-getstartedwith-rtc-sdk).
 
-The first way is to listen for push notifications which we send from our platform on your behalf to the correct device and in that case you
-need to provide us your FCM server key.
-After that, you handle them in your application by extending
+The first method for receiving a call is by listening for push notifications. These notifications are sent from the
+Infobip platform to the appropriate device, and you need to provide your FCM server key for this functionality.
+
+To handle push notifications within your application, extend the 
 [`FirebaseMessagingService`](https://firebase.google.com/docs/reference/android/com/google/firebase/messaging/FirebaseMessagingService)
-and overriding the `onMessageReceived` method.
-There, you can relay push notification to our SDK via
-[`handleIncomingCall`](https://github.com/infobip/infobip-rtc-android/wiki/InfobipRTC#handle-incoming-call) method.
-[Here](https://firebase.google.com/docs/android/setup), you can find complete tutorial on how to add Firebase to your app.
-  
-This is the recommended approach since it doesn't use much battery, as the connection is not kept alive,
-it only listens for incoming push notifications.  
-  
-This is an example how to listen for push notifications:
+class and override the
+[`onMessageReceived`](https://firebase.google.com/docs/reference/android/com/google/firebase/messaging/FirebaseMessagingService#onMessageReceived(com.google.firebase.messaging.RemoteMessage))
+method. In this method, you can pass the push notification to the Infobip's SDK using the
+[`handleIncomingCall`](https://github.com/infobip/infobip-rtc-android/wiki/InfobipRTC#handle-incoming-call) method. A
+complete tutorial on integrating Firebase into your app can be
+found [`here`](https://firebase.google.com/docs/android/setup).
+
+This is the recommended approach, as it is more energy-efficient. The connection does not stay alive, reducing battery
+usage, while the device only listens for incoming push notifications.
+
+Below is an example of how to listen for push notifications:
 
 ```java
 String token = obtainToken();
@@ -491,40 +494,48 @@ InfobipRTC infobipRTC = InfobipRTC.getInstance();
 infobipRTC.enablePushNotification(token, getApplicationContext(), "454d142b-a1ad-239a-d231-227fa335aadc3");
 ```
 
-After which you can handle an incoming call in your application as shown below:
+Once push notifications are set up, you can handle incoming calls in your application as demonstrated in the following
+example:
 
 ```java
 class FcmService extends FirebaseMessagingService {
-InfobipRTC infobipRTC = InfobipRTC.getInstance();
+    InfobipRTC infobipRTC = InfobipRTC.getInstance();
 
     @Override
     public void onMessageReceived(RemoteMessage remoteMessage) {
         Map<String, String> payload = remoteMessage.getData();
+
         infobipRTC.handleIncomingCall(
-            payload,
-            getAplicationContext(),
-            new IncomingCallEventListener() {
-                @Override
-                public void onIncomingWebrtcCall(IncomingWebrtcCallEvent incomingWebrtcCallEvent) {
-                    IncomingWebrtcCall incomingWebrtcCall = incomingWebrtcCallEvent.getIncomingWebrtcCall();
-                    Log.d("WebRTC", "Received an incoming call from:  " + incomingWebrtcCall.source().identifier() + " " + incomingWebrtcCall.source().displayIdentifier());
-                    incomingWebrtcCall.setEventListener(new DefaultWebrtcCallEventListener());
-                    incomingWebrtcCall.accept(); // or incomingWebrtcCall.decline();
+                payload,
+                getApplicationContext(),
+                new IncomingCallEventListener() {
+                    @Override
+                    public void onIncomingWebrtcCall(IncomingWebrtcCallEvent incomingWebrtcCallEvent) {
+                        IncomingWebrtcCall incomingWebrtcCall = incomingWebrtcCallEvent.getIncomingWebrtcCall();
+                        Log.d("WebRTC", "Received an incoming call from: "
+                                + incomingWebrtcCall.source().identifier() + " "
+                                + incomingWebrtcCall.source().displayIdentifier());
+
+                        incomingWebrtcCall.setEventListener(new DefaultWebrtcCallEventListener());
+                        // Accept or decline the incoming WebRTC call
+                        incomingWebrtcCall.accept();  // or incomingWebrtcCall.decline();
+                    }
                 }
-            }
         );
     }
 }
 ```
 
-If you take a closer look at how to implement FCM in your application, you will see that there is a unique device token
-associated with one app installation on a single device. When you call
-the [`enablePushNotification`](https://github.com/infobip/infobip-rtc-android/wiki/InfobipRTC#enable-push-notification)
-method on a device, we take that device's token and associate it with an identity and provided push configuration on our
-Infobip WebRTC platform.
+When implementing Firebase Cloud Messaging (FCM) in your application, each app installation on a device is assigned a
+unique device token. By calling the 
+[`enablePushNotification`](https://github.com/infobip/infobip-rtc-android/wiki/InfobipRTC#enable-push-notification)
+method on a device, the token is sent to the Infobip WebRTC platform, where it is associated with the user’s identity
+and the provided push configuration.
 
-As device tokens can change during app lifetime, you need to handle these changes.
-We implemented an Android service named `FcmTokenRefresher` that handles changes, you just need to include it in your app's manifest:
+Since device tokens may change during the application's lifecycle, handling these changes is necessary. To facilitate
+this, we provide an Android service called [`FcmTokenRefresher`](https://github.com/infobip/infobip-rtc-android/wiki/FcmTokenRefresher),
+which automatically manages token changes. To use this service, include the following in your app's 
+`AndroidManifest.xml` file:
 
 ```xml
 <application>
@@ -533,6 +544,34 @@ We implemented an Android service named `FcmTokenRefresher` that handles changes
         android:exported="false" />
 </application>
 ```
+
+However, if you have your own service that extends the 
+[`FirebaseMessagingService`](https://firebase.google.com/docs/reference/android/com/google/firebase/messaging/FirebaseMessagingService),
+and it is already registered in the manifest, the Infobip service will not be used for handling device token changes, as
+Infobip’s SDK also extends this service.
+
+To solve this issue implement the following code in your Firebase messaging service:
+
+```java
+class FcmService extends FirebaseMessagingService {
+
+    @Override
+    public void onMessageReceived(RemoteMessage remoteMessage) {
+        // remains unchanged
+    }
+
+    @Override
+    public void onNewToken(String token) {
+        // Forward the Firebase token to Infobip's SDK
+        PushRegistrationService.updatePushRegistration(getApplicationContext(), token);
+        // Handle Firebase token as needed
+        // TODO: your code here
+    }
+}
+```
+
+By using the [`PushRegistrationService`](https://github.com/infobip/infobip-rtc-android/wiki/PushRegistrationService),
+token updates will be managed correctly while ensuring seamless integration with Infobip’s WebRTC platform.
 
 #### Receiving a call via active connection
 
