@@ -462,7 +462,7 @@ public void onRemoteCameraVideoAdded(CameraVideoAddedEvent cameraVideoAddedEvent
 ```
 
 You can turn on the camera using the
-[`cameraVideo`](https://github.com/infobip/infobip-rtc-andorid/wiki/WebrtcCall#camera-video) method.
+[`cameraVideo`](https://github.com/infobip/infobip-rtc-android/wiki/WebrtcCall#camera-video) method.
 
 ```java
 private void example() {
@@ -502,42 +502,57 @@ public void onRemoteScreenShareAdded(ScreenShareAddedEvent screenShareAddedEvent
 ```
 
 You can turn on the screen share using the
-[`startScreenShare`](https://github.com/infobip/infobip-rtc-andorid/wiki/WebrtcCall#start-screen-share) method.
+[`startScreenShare`](https://github.com/infobip/infobip-rtc-android/wiki/WebrtcCall#start-screen-share) method.
+
+> Note: Starting from Android 14, screen share must be started from a foreground service. For more information, please
+> refer to the [Screen Share](https://github.com/infobip/infobip-rtc-android/wiki/Screen-Share) tutorial.
 
 ```java
-public class Foo extends AppCompatActivity {
-    public void example() {
-        MediaProjectionManager mediaProjectionManager = (MediaProjectionManager) getApplication().getSystemService(Context.MEDIA_PROJECTION_SERVICE);
-        startActivityForResult(mediaProjectionManager.createScreenCaptureIntent(), 1);
-    }
-
-    @Override
-    public void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != 1) {
-            return;
-        }
-
+private void startScreenShare(int resultCode, Intent data) {
+    try {
         ScreenCapturer screenCapturer = new ScreenCapturer(resultCode, data);
         InfobipRTC infobipRTC = InfobipRTC.getInstance();
         WebrtcCall webrtcCall = (WebrtcCall) infobipRTC.getActiveCall();
-        try {
+        if (webrtcCall != null) {
             webrtcCall.startScreenShare(screenCapturer);
-        } catch (ActionFailedException e) {
-            Log.w("WebRTC", String.format("Failed to execute action. Error: %s", e.getErrorCode().getDescription()));
+        }
+    } catch (ActionFailedException e) {
+        Log.e("ScreenShareService", "Failed to start screen share", e);
+    }
+}
+```
+
+To resize the capture whenever the shared content changes - whether due to rotation or a different windowing mode, use
+the [`resetScreenShare`](https://github.com/infobip/infobip-rtc-android/wiki/WebrtcCall#reset-screen-share) method.
+
+### Example
+
+```java
+public class MainActivity extends AppCompatActivity {
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+
+        // Check for screen size or orientation changes
+        if ((newConfig.configChanges & (Configuration.CONFIG_SCREEN_SIZE | Configuration.CONFIG_ORIENTATION)) != 0) {
+            InfobipRTC infobipRTC = InfobipRTC.getInstance();
+            WebrtcCall webrtcCall = (WebrtcCall) infobipRTC.getActiveCall();
+            if (webrtcCall != null) {
+                webrtcCall.resetScreenShare();
+            }
         }
     }
 }
 ```
 
 And to turn the screen share off, You can use
-[`stopScreenShare`](https://github.com/infobip/infobip-rtc-andorid/wiki/WebrtcCall#stop-screen-share) method.
+[`stopScreenShare`](https://github.com/infobip/infobip-rtc-android/wiki/WebrtcCall#stop-screen-share) method.
 
 ```java
 private void example() {
-    InfobipRTC infobipRTC = InfobipRTC.getInstance();
-    WebrtcCall webrtcCall = (WebrtcCall) infobipRTC.getActiveCall();
     try {
+        InfobipRTC infobipRTC = InfobipRTC.getInstance();
+        WebrtcCall webrtcCall = (WebrtcCall) infobipRTC.getActiveCall();
         webrtcCall.stopScreenShare();
     } catch (ActionFailedException e) {
         Log.w("WebRTC", String.format("Failed to execute action. Error: %s", e.getErrorCode().getDescription()));
@@ -1087,7 +1102,7 @@ public void onParticipantScreenShareAdded(ParticipantScreenShareAddedEvent parti
 When a participant turns their screen share off, the `participantScreenShareRemovedEvent` is fired.
 
 To turn the camera on in a Room call, You can use the
-[`cameraVideo`](https://github.com/infobip/infobip-rtc-andorid/wiki/RoomCall#camera-video) method.
+[`cameraVideo`](https://github.com/infobip/infobip-rtc-android/wiki/RoomCall#camera-video) method.
 
 ```java
 private void example() {
@@ -1102,43 +1117,58 @@ private void example() {
 ```
 
 To turn the screen share on in a Room call, You can use the
-[`startScreenShare`](https://github.com/infobip/infobip-rtc-andorid/wiki/RoomCall#start-screen-share) method.
+[`startScreenShare`](https://github.com/infobip/infobip-rtc-android/wiki/RoomCall#start-screen-share) method.
+
+> Note: Starting from Android 14, screen share must be started from a foreground service. For more information, please
+> refer to the [Screen Share](https://github.com/infobip/infobip-rtc-android/wiki/Screen-Share) tutorial.
 
 ```java
-public class Foo extends AppCompatActivity {
-    public void example() {
-        MediaProjectionManager mediaProjectionManager = (MediaProjectionManager) getApplication().getSystemService(Context.MEDIA_PROJECTION_SERVICE);
-        startActivityForResult(mediaProjectionManager.createScreenCaptureIntent(), 1);
-    }
-
-    @Override
-    public void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != 1) {
-            return;
-        }
-
+private void startScreenShare(int resultCode, Intent data) {
+    try {
         ScreenCapturer screenCapturer = new ScreenCapturer(resultCode, data);
-        InfobipRTC infobipRTC = InfobipRTC.getInstance();
-        RoomCall roomCall = infobipRTC.getActiveRoomCall();
-        try {
+        RoomCall roomCall = InfobipRTC.getInstance().getActiveRoomCall();
+        if (roomCall != null) {
             roomCall.startScreenShare(screenCapturer);
-        } catch (ActionFailedException e) {
-            Log.w("Room", String.format("Failed to execute action. Error: %s", e.getErrorCode().getDescription()));
+        }
+    } catch (ActionFailedException e) {
+        Log.e("ScreenShareService", "Failed to start screen share", e);
+    }
+}
+```
+
+To resize the capture whenever the shared content changes - whether due to rotation or a different windowing mode, use
+the [`resetScreenShare`](https://github.com/infobip/infobip-rtc-android/wiki/RoomCall#reset-screen-share) method.
+
+### Example
+
+```java
+public class MainActivity extends AppCompatActivity {
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+
+        // Check for screen size or orientation changes
+        if ((newConfig.configChanges & (Configuration.CONFIG_SCREEN_SIZE | Configuration.CONFIG_ORIENTATION)) != 0) {
+            RoomCall roomCall = InfobipRTC.getInstance().getActiveRoomCall();
+            if (roomCall != null) {
+                roomCall.resetScreenShare();
+            }
         }
     }
 }
 ```
 
 And to turn the screen share off in a Room call, You can use
-[`stopScreenShare`](https://github.com/infobip/infobip-rtc-andorid/wiki/RoomCall#stop-screen-share) method.
+[`stopScreenShare`](https://github.com/infobip/infobip-rtc-android/wiki/RoomCall#stop-screen-share) method.
 
 ```java
 private void example() {
-    InfobipRTC infobipRTC = InfobipRTC.getInstance();
-    RoomCall roomCall = infobipRTC.getActiveRoomCall();
     try {
-        roomCall.stopScreenShare();
+        InfobipRTC infobipRTC = InfobipRTC.getInstance();
+        RoomCall roomCall = infobipRTC.getActiveRoomCall();
+        if (roomCall != null) {
+            roomCall.stopScreenShare();
+        }
     } catch (ActionFailedException e) {
         Log.w("Room", String.format("Failed to execute action. Error: %s", e.getErrorCode().getDescription()));
     }
