@@ -31,7 +31,7 @@ dependencies {
 ### Authentication
 
 Since Infobip RTC is an SDK, it means you develop your own application, and you only use Infobip RTC as a dependency.
-Your application has your own users, which we will call subscribers throughout this guide. So, in order to use Infobip
+Your application has its own users, which we will call subscribers throughout this guide. So, in order to use Infobip
 RTC, you need to register your subscribers on our platform. The credentials your subscribers use to connect to your
 application are irrelevant to Infobip. We only need the identity they will use to present themselves. When we have the
 subscriber's identity, we can generate a token assigned to that specific subscriber. With that token, your subscribers
@@ -566,7 +566,7 @@ Making a phone call is similar to calling a regular WebRTC endpoint, you just us
 the [`callPhone`](https://github.com/infobip/infobip-rtc-android/wiki/InfobipRTC#call-phone) method instead
 of [`callWebrtc`](https://github.com/infobip/infobip-rtc-android/wiki/InfobipRTC#call-webrtc).
 There is also a method overload which accepts a second
-parameter, [`phoneCallOptions`](https://github.com/infobip/infobip-rtc-android/wiki/PhoneCalloptions), through which you
+parameter, [`phoneCallOptions`](https://github.com/infobip/infobip-rtc-android/wiki/PhoneCallOptions), through which you
 can define parameters such as `audio`, `audioOptions` and `from`, whose value will display the calling phone device as
 the Caller ID. The result of
 the [`callPhone`](https://github.com/infobip/infobip-rtc-android/wiki/InfobipRTC#call-phone) is an instance of
@@ -788,7 +788,7 @@ private void example() {
             .autoReconnect(true) // Required in order to receive ReconnectingEvent and ReconnectedEvent events
             .build();
     try {
-        RoomCall roomCall = infobipRTC.joinRoom(roomRequest);
+        RoomCall roomCall = infobipRTC.joinRoom(roomRequest, roomCallOptions);
     } catch (MissingPermissionsException | IllegalStatusException e) {
         Log.e("InfobipRTC", String.format("Error joining room call: %s", e.getMessage()));
     }
@@ -812,7 +812,7 @@ Also, You can join the room with video:
             .autoReconnect(true) // Required in order to receive ReconnectingEvent and ReconnectedEvent events
             .build();
     try {
-        RoomCall roomCall = infobipRTC.joinRoom(roomRequest);
+        RoomCall roomCall = infobipRTC.joinRoom(roomRequest, roomCallOptions);
     } catch (MissingPermissionsException | IllegalStatusException e) {
         Log.e("InfobipRTC", String.format("Error joining room call: %s", e.getMessage()));
     }
@@ -1072,13 +1072,13 @@ for handling remote videos in WebRTC calls:
 protected void onCreate(Bundle savedInstanceState) {
     //...
     VideoRenderer participantVideoRenderer = findViewById(R.id.participant_video);
-    remoteVideoRenderer.init();
-    remoteVideoRenderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT);
+    participantVideoRenderer.init();
+    participantVideoRenderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT);
 }
 
 @Override
 public void onParticipantCameraVideoAdded(ParticipantCameraVideoAddedEvent participantCameraVideoAddedEvent) {
-    VideoRenderer participantVideoRenderer = findViewById(R.id.remote_video);
+    VideoRenderer participantVideoRenderer = findViewById(R.id.participant_video);
     RTCVideoTrack participantRTCVideoTrack = participantCameraVideoAddedEvent.getVideoTrack();
     participantRTCVideoTrack.addSink(participantVideoRenderer);
 }
