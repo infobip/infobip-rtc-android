@@ -3,7 +3,7 @@
 Infobip RTC is an Android SDK which enables you to take advantage of Infobip platform since it gives you the ability to
 enrich your Android applications with real-time communications in minimum time, allowing you to focus on your
 application's user experience and business logic. We currently support WebRTC calls between two web or app users, phone
-calls between a web or app user and a phone endpoint, Viber calls, calls to the Infobip Conversations platform, as well
+calls between a web or app user and a phone endpoint, Viber calls, WhatsApp calls, calls to the Infobip Conversations platform, as well
 as Room calls - calls with multiple participants.
 
 Here you will find an overview and a quick guide on how to connect to Infobip platform. There is also an in-depth
@@ -623,6 +623,39 @@ private void example() {
     }
 }
 ```
+
+### Making a WhatsApp call
+
+Using the [`callWhatsApp`](https://github.com/infobip/infobip-rtc-android/wiki/InfobipRTC#call-whatsapp) method is
+similar to previously described methods. In this case, call's destination is WhatsApp application. Parameter `from` is
+required and is passed as part of
+the [`CallWhatsAppRequest`](https://github.com/infobip/infobip-rtc-android/wiki/CallWhatsAppRequest). The destination
+is a [`WhatsAppDestination`](https://github.com/infobip/infobip-rtc-android/wiki/WhatsAppDestination) identified either
+by a phone number or by a WhatsApp Business-Scoped User ID (BSUID). The result of
+the [`callWhatsApp`](https://github.com/infobip/infobip-rtc-android/wiki/InfobipRTC#call-whatsapp) is an instance of
+[`WhatsAppCall`](https://github.com/infobip/infobip-rtc-android/wiki/WhatsAppCall) on which you can do several actions,
+such as muting the call, hanging it up, checking its start time, answer time, duration and more.
+
+```java
+private void example() {
+    String token = obtainToken();
+    InfobipRTC infobipRTC = InfobipRTC.getInstance();
+    CallWhatsAppRequest callWhatsAppRequest = new CallWhatsAppRequest(
+            token,
+            getApplicationContext(),
+            "41793026727",
+            WhatsAppDestination.phoneNumber("33712345678"),
+            new DefaultWhatsAppCallEventListener()
+    );
+    try {
+        WhatsAppCall call = infobipRTC.callWhatsApp(callWhatsAppRequest);
+    } catch (MissingPermissionsException | IllegalStatusException e) {
+        Log.e("InfobipRTC", String.format("Error calling WhatsApp endpoint: %s", e.getMessage()));
+    }
+}
+```
+
+To call a user identified by a BSUID, use `WhatsAppDestination.bsuid("US.13491208655302741918")` instead.
 
 ### Receiving a WebRTC call
 
